@@ -1,0 +1,124 @@
+import { useFrame, type ThreeElements } from "@react-three/fiber";
+import { useMemo, useRef } from "react";
+import * as THREE from "three";
+import type { Collectible, Spawned, Vec2 } from "./types";
+
+type Props = {
+  reduceMotion: boolean;
+  arenaRadius: number;
+  playerPos: Vec2;
+  playerRadius: number;
+  playerIFrames: boolean;
+  enemies: Spawned[];
+  enemyRadius: number;
+  collectibles: Collectible[];
+  onArenaClick?: () => void;
+};
+
+function GlowMat({ color, intensity = 1.1 }: { color: string; intensity?: number }) {
+  const mat = useMemo(() => {
+    const m = new THREE.MeshStandardMaterial({
+      color,
+      emissive: new THREE.Color(color),
+      emissiveIntensity: intensity,
+      roughness: 0.2,
+      metalness: 0.15,
+    });
+    return m;
+  }, [color, intensity]);
+  return <primitive object={mat} attach="material" />;
+}
+
+export function GameScene({
+  reduceMotion,
+  arenaRadius,
+  playerPos,
+  playerRadius,
+  playerIFrames,
+  enemies,
+  enemyRadius,
+  collectibles,
+  onArenaClick,
+}: Props) {
+  const camTarget = useRef(new THREE.Vector3(0, 0, 0));
+  const floorRef = useRef<THREE.Mesh>(null);
+
+  useFrame((state, dt) => {
+    const t = state.clock.elapsedTime;
+
+    camTarget.current.set(playerPos.x, 0, playerPos.z);
+    const base = new THREE.Vector3(playerPos.x, 10.5, playerPos.z + 8.0);
+    if (!reduceMotion) {
+      base.x += Math.sin(t * 0.6) * 0.25;
+      base.z += Math.cos(t * 0.8) * 0.25;
+    }
+    state.camera.position.lerp(base, 1 - Math.pow(0.001, dt));
+    state.camera.lookAt(camTarget.current);
+
+    const floor = floorRef.current;
+    if (floor && !reduceMotion) {
+      // subtle breathing glow
+      const m = floor.material as THREE.MeshStandardMaterial;
+      m.emissiveIntensity = 0.25 + 0.08 * Math.sin(t * 0.9);
+    }
+  });
+
+  const onPointerDown: ThreeElements["mesh"]["onPointerDown"] = () => {
+    onArenaClick?.();
+  };
+
+  return (
+    <>
+      <color attach="background" args={["#05060a"]} />
+      <fog attach="fog" args={["#05060a", 9, 22]} />
+
+      <ambientLight intensity={0.45} />
+      <directionalLight position={[6, 10, 4]} intensity={1.2} />
+      <pointLight position={[0, 6, 0]} intensity={2.0} color="#60a5fa" distance={22} />
+      <pointLight position={[-6, 4, -6]} intensity={1.6} color="#f472b6" distance={20} />
+
+      {/* Floor */}
+      <mesh ref={floorRef} rotation-x={-Math.PI / 2} onPointerDown={onPointerDown}>
+        <circleGeometry args={[arenaRadius, 64]} />
+        <meshStandardMaterial color="#0b1020" emissive="#0b1020" emissiveIntensity={0.25} roughness={0.8} metalness={0.1} />
+      </mesh>
+
+      {/* Arena ring */}
+      <mesh rotation-x={-Math.PI / 2} position={[0, 0.01, 0]}>
+        <ringGeometry args={[arenaRadius - 0.12, arenaRadius, 96]} />
+        <meshStandardMaterial color="#111827" emissive="#3b82f6" emissiveIntensity={0.45} roughness={0.3} metalness={0.2} />
+      </mesh>
+
+      {/* Player */}
+      <mesh position={[playerPos.x, playerRadius, playerPos.z]}>
+        <capsuleGeometry args={[playerRadius * 0.65, playerRadius * 1.2, 8, 16]} />
+        <meshStandardMaterial
+          color={playerIFrames ? "#93c5fd" : "#a78bfa"}
+          emissive={playerIFrames ? "#60a5fa" : "#7c3aed"}
+          emissiveIntensity={playerIFrames ? 1.8 : 1.2}
+          roughness={0.15}
+          metalness={0.25}
+          transparent
+          opacity={playerIFrames ? 0.75 : 1}
+        />
+      </mesh>
+
+      {/* Enemies */}
+      {enemies.map((e) => (
+        <mesh key={e.id} position={[e.pos.x, enemyRadius, e.pos.z]}>
+          <boxGeometry args={[enemyRadius * 1.8, enemyRadius * 1.8, enemyRadius * 1.8]} />
+          <GlowMat color="#fb7185" intensity={1.2} />
+        </mesh>
+      ))}
+
+      {/* Collectibles */}
+      {collectibles.map((c) => (
+        <mesh key={c.id} position={[c.pos.x, c.r, c.pos.z]}>
+          <sphereGeometry args={[c.r, 18, 18]} />
+          <GlowMat color="#34d399" intensity={1.4} />
+        </mesh>
+      ))}
+    </>
+  );
+}
+
