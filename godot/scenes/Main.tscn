@@ -1,0 +1,223 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/mode_controller.gd" id="1_mode"]
+[ext_resource type="Script" path="res://scripts/core/game_state.gd" id="2_state"]
+[ext_resource type="Script" path="res://scripts/core/player_controller.gd" id="3_player"]
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_rylc2"]
+top_radius = 11.0
+bottom_radius = 11.0
+height = 0.2
+radial_segments = 48
+
+[sub_resource type="CapsuleMesh" id="CapsuleMesh_e3x7t"]
+radius = 0.45
+mid_height = 0.8
+
+[node name="Main" type="Node3D"]
+script = ExtResource("1_mode")
+
+[node name="WorldRoot" type="Node3D" parent="."]
+
+[node name="ArenaFloor" type="MeshInstance3D" parent="WorldRoot"]
+mesh = SubResource("CylinderMesh_rylc2")
+
+[node name="Player" type="CharacterBody3D" parent="WorldRoot"]
+position = Vector3(0, 0.8, 0)
+script = ExtResource("3_player")
+
+[node name="BodyMesh" type="MeshInstance3D" parent="WorldRoot/Player"]
+mesh = SubResource("CapsuleMesh_e3x7t")
+
+[node name="Camera3D" type="Camera3D" parent="WorldRoot"]
+position = Vector3(0, 16, 12)
+rotation_degrees = Vector3(-52, 0, 0)
+current = true
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="WorldRoot"]
+rotation_degrees = Vector3(-55, -40, 0)
+
+[node name="EnemyContainer" type="Node3D" parent="WorldRoot"]
+
+[node name="CoinContainer" type="Node3D" parent="WorldRoot"]
+
+[node name="GameState" type="Node" parent="."]
+script = ExtResource("2_state")
+
+[node name="UIRoot" type="CanvasLayer" parent="."]
+
+[node name="HUD" type="Control" parent="UIRoot"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="TopCenter" type="MarginContainer" parent="UIRoot/HUD"]
+offset_left = 820.0
+offset_top = 14.0
+offset_right = 1100.0
+offset_bottom = 82.0
+
+[node name="TimerLabel" type="Label" parent="UIRoot/HUD/TopCenter"]
+text = "00:00"
+horizontal_alignment = 1
+theme_override_font_sizes/font_size = 34
+
+[node name="TopLeft" type="VBoxContainer" parent="UIRoot/HUD"]
+offset_left = 14.0
+offset_top = 14.0
+offset_right = 340.0
+offset_bottom = 88.0
+
+[node name="ScoreLabel" type="Label" parent="UIRoot/HUD/TopLeft"]
+text = "Score: 0"
+
+[node name="BestLabel" type="Label" parent="UIRoot/HUD/TopLeft"]
+text = "Best: 0"
+
+[node name="BottomLeft" type="VBoxContainer" parent="UIRoot/HUD"]
+offset_left = 14.0
+offset_top = 940.0
+offset_right = 920.0
+offset_bottom = 1068.0
+
+[node name="HeartsLabel" type="Label" parent="UIRoot/HUD/BottomLeft"]
+text = "HP: 3/3"
+
+[node name="DashesLabel" type="Label" parent="UIRoot/HUD/BottomLeft"]
+text = "Dashes: 3/3"
+
+[node name="HintLabel" type="Label" parent="UIRoot/HUD/BottomLeft"]
+text = "WASD move | Arrows aim | Shift dash | Space shoot | Esc pause"
+
+[node name="MenuOverlay" type="Control" parent="UIRoot"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Panel" type="PanelContainer" parent="UIRoot/MenuOverlay"]
+offset_left = 560.0
+offset_top = 310.0
+offset_right = 1360.0
+offset_bottom = 770.0
+
+[node name="VBox" type="VBoxContainer" parent="UIRoot/MenuOverlay/Panel"]
+offset_left = 20.0
+offset_top = 20.0
+offset_right = 780.0
+offset_bottom = 430.0
+theme_override_constants/separation = 14
+
+[node name="Title" type="Label" parent="UIRoot/MenuOverlay/Panel/VBox"]
+text = "CLUB FIGHT"
+horizontal_alignment = 1
+theme_override_font_sizes/font_size = 44
+
+[node name="Subtitle" type="Label" parent="UIRoot/MenuOverlay/Panel/VBox"]
+text = "Survive the arena. Shoot fast. Collect coins."
+horizontal_alignment = 1
+
+[node name="StartHint" type="Label" parent="UIRoot/MenuOverlay/Panel/VBox"]
+text = "Press Space to Start"
+horizontal_alignment = 1
+theme_override_font_sizes/font_size = 24
+
+[node name="Controls" type="Label" parent="UIRoot/MenuOverlay/Panel/VBox"]
+text = "WASD move | Arrows aim | Shift dash | Space shoot | Esc pause"
+horizontal_alignment = 1
+
+[node name="PauseOverlay" type="Control" parent="UIRoot"]
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="PauseLabel" type="Label" parent="UIRoot/PauseOverlay"]
+offset_left = 830.0
+offset_top = 490.0
+offset_right = 1090.0
+offset_bottom = 560.0
+text = "PAUSED"
+horizontal_alignment = 1
+theme_override_font_sizes/font_size = 40
+
+[node name="LevelupOverlay" type="Control" parent="UIRoot"]
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Panel" type="PanelContainer" parent="UIRoot/LevelupOverlay"]
+offset_left = 500.0
+offset_top = 280.0
+offset_right = 1420.0
+offset_bottom = 820.0
+
+[node name="VBox" type="VBoxContainer" parent="UIRoot/LevelupOverlay/Panel"]
+offset_left = 22.0
+offset_top = 22.0
+offset_right = 890.0
+offset_bottom = 510.0
+theme_override_constants/separation = 12
+
+[node name="Title" type="Label" parent="UIRoot/LevelupOverlay/Panel/VBox"]
+text = "Choose a Buff"
+horizontal_alignment = 1
+theme_override_font_sizes/font_size = 30
+
+[node name="Option1" type="Label" parent="UIRoot/LevelupOverlay/Panel/VBox"]
+text = "1) -"
+
+[node name="Option2" type="Label" parent="UIRoot/LevelupOverlay/Panel/VBox"]
+text = "2) -"
+
+[node name="Option3" type="Label" parent="UIRoot/LevelupOverlay/Panel/VBox"]
+text = "3) -"
+
+[node name="PickHint" type="Label" parent="UIRoot/LevelupOverlay/Panel/VBox"]
+text = "Pick: 1/2/3 via Arrow keys + Space"
+horizontal_alignment = 1
+
+[node name="GameOverOverlay" type="Control" parent="UIRoot"]
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Panel" type="PanelContainer" parent="UIRoot/GameOverOverlay"]
+offset_left = 620.0
+offset_top = 360.0
+offset_right = 1300.0
+offset_bottom = 740.0
+
+[node name="VBox" type="VBoxContainer" parent="UIRoot/GameOverOverlay/Panel"]
+offset_left = 20.0
+offset_top = 20.0
+offset_right = 660.0
+offset_bottom = 350.0
+theme_override_constants/separation = 12
+
+[node name="GameOverLabel" type="Label" parent="UIRoot/GameOverOverlay/Panel/VBox"]
+text = "Game Over"
+horizontal_alignment = 1
+theme_override_font_sizes/font_size = 34
+
+[node name="RestartHint" type="Label" parent="UIRoot/GameOverOverlay/Panel/VBox"]
+text = "Press Enter to restart or Esc for menu"
+horizontal_alignment = 1
+

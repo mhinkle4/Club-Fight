@@ -1,0 +1,100 @@
+extends CharacterBody3D
+
+@export var move_speed: float = 6.4
+@export var dash_speed: float = 13.0
+@export var dash_duration: float = 0.22
+@export var dash_distance_boost: float = 1.35
+@export var base_dash_regen_seconds: float = 3.0
+@export var hit_iframe_seconds: float = 0.85
+
+var game_state: Node
+var aim_dir: Vector2 = Vector2.DOWN
+var dash_dir: Vector2 = Vector2.DOWN
+var dash_time_left: float = 0.0
+var dash_iframe_left: float = 0.0
+var hit_iframe_left: float = 0.0
+var dash_regen_acc: float = 0.0
+
+func set_game_state(state: Node) -> void:
+	game_state = state
+
+func _ready() -> void:
+	add_to_group("player")
+
+func get_aim_dir() -> Vector2:
+	return aim_dir
+
+func get_dash_iframe_time_left() -> float:
+	return max(dash_iframe_left, hit_iframe_left)
+
+func can_take_damage() -> bool:
+	return get_dash_iframe_time_left() <= 0.0
+
+func apply_hit_iframe() -> void:
+	hit_iframe_left = hit_iframe_seconds
+
+func hard_stop() -> void:
+	velocity = Vector3.ZERO
+	dash_time_left = 0.0
+	dash_iframe_left = 0.0
+	hit_iframe_left = 0.0
+
+func process_player(delta: float) -> void:
+	if not game_state:
+		return
+
+	_regen_dash(delta)
+	hit_iframe_left = max(hit_iframe_left - delta, 0.0)
+	_update_aim_from_input()
+	_update_movement_and_dash(delta)
+
+func _regen_dash(delta: float) -> void:
+	var charges: int = int(game_state.get("dash_charges"))
+	var regen_mul: float = max(0.2, float(game_state.get("dash_regen_mul")))
+	var regen_seconds: float = base_dash_regen_seconds / regen_mul
+	if charges >= 3:
+		dash_regen_acc = 0.0
+		return
+	dash_regen_acc += delta
+	while dash_regen_acc >= regen_seconds and charges < 3:
+		dash_regen_acc -= regen_seconds
+		charges += 1
+	game_state.set("dash_charges", charges)
+
+func _update_aim_from_input() -> void:
+	var next_aim := Vector2(
+		Input.get_action_strength("aim_right") - Input.get_action_strength("aim_left"),
+		Input.get_action_strength("aim_down") - Input.get_action_strength("aim_up")
+	)
+	if next_aim.length() > 0.01:
+		aim_dir = next_aim.normalized()
+
+func _update_movement_and_dash(delta: float) -> void:
+	var move_input := Vector2(
+		Input.get_action_strength("move_right") - Input.get_action_strength("move_left"),
+		Input.get_action_strength("move_down") - Input.get_action_strength("move_up")
+	)
+	if move_input.length() > 0.01:
+		dash_dir = move_input.normalized()
+
+	if Input.is_action_just_pressed("dash"):
+		var charges: int = int(game_state.get("dash_charges"))
+		if charges > 0 and move_input.length() > 0.01:
+			game_state.set("dash_charges", charges - 1)
+			dash_time_left = dash_duration
+			dash_iframe_left = dash_duration
+			dash_dir = move_input.normalized()
+
+	if dash_time_left > 0.0:
+		dash_time_left -= delta
+		dash_iframe_left = max(dash_iframe_left - delta, 0.0)
+		velocity = Vector3(dash_dir.x, 0.0, dash_dir.y) * dash_speed * dash_distance_boost
+	else:
+		var move_dir := move_input.normalized() if move_input.length() > 0.01 else Vector2.ZERO
+		velocity = Vector3(move_dir.x, 0.0, move_dir.y) * move_speed
+
+	move_and_slide()
+	# Keep player constrained to arena-ish bounds for early migration testing.
+	global_position.x = clamp(global_position.x, -10.5, 10.5)
+	global_position.z = clamp(global_position.z, -10.5, 10.5)
+
