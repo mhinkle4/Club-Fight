@@ -1,7 +1,7 @@
 import { useFrame, type ThreeElements } from "@react-three/fiber";
 import { useMemo, useRef } from "react";
 import * as THREE from "three";
-import type { Collectible, Spawned, Vec2 } from "./types";
+import type { Coin, Projectile, Spawned, Vec2 } from "./types";
 
 type Props = {
   reduceMotion: boolean;
@@ -10,8 +10,8 @@ type Props = {
   playerRadius: number;
   playerIFrames: boolean;
   enemies: Spawned[];
-  enemyRadius: number;
-  collectibles: Collectible[];
+  projectiles: Projectile[];
+  coins: Coin[];
   onArenaClick?: () => void;
 };
 
@@ -36,8 +36,8 @@ export function GameScene({
   playerRadius,
   playerIFrames,
   enemies,
-  enemyRadius,
-  collectibles,
+  projectiles,
+  coins,
   onArenaClick,
 }: Props) {
   const camTarget = useRef(new THREE.Vector3(0, 0, 0));
@@ -48,12 +48,9 @@ export function GameScene({
 
     camTarget.current.set(playerPos.x, 0, playerPos.z);
     const base = new THREE.Vector3(playerPos.x, 10.5, playerPos.z + 8.0);
-    if (!reduceMotion) {
-      base.x += Math.sin(t * 0.6) * 0.25;
-      base.z += Math.cos(t * 0.8) * 0.25;
-    }
     state.camera.position.lerp(base, 1 - Math.pow(0.001, dt));
-    state.camera.lookAt(camTarget.current);
+    // Keep camera rotation locked to a fixed angle.
+    state.camera.rotation.set(-0.92, 0, 0);
 
     const floor = floorRef.current;
     if (floor && !reduceMotion) {
@@ -85,7 +82,7 @@ export function GameScene({
 
       {/* Arena ring */}
       <mesh rotation-x={-Math.PI / 2} position={[0, 0.01, 0]}>
-        <ringGeometry args={[arenaRadius - 0.12, arenaRadius, 96]} />
+        <ringGeometry args={[arenaRadius - 0.18, arenaRadius + 0.16, 96]} />
         <meshStandardMaterial color="#111827" emissive="#3b82f6" emissiveIntensity={0.45} roughness={0.3} metalness={0.2} />
       </mesh>
 
@@ -105,17 +102,25 @@ export function GameScene({
 
       {/* Enemies */}
       {enemies.map((e) => (
-        <mesh key={e.id} position={[e.pos.x, enemyRadius, e.pos.z]}>
-          <boxGeometry args={[enemyRadius * 1.8, enemyRadius * 1.8, enemyRadius * 1.8]} />
-          <GlowMat color="#fb7185" intensity={1.2} />
+        <mesh key={e.id} position={[e.pos.x, e.r, e.pos.z]}>
+          <boxGeometry args={[e.r * 1.8, e.r * 1.8, e.r * 1.8]} />
+          <GlowMat color={e.kind === "chaser" ? "#22c55e" : "#fb7185"} intensity={e.kind === "chaser" ? 1.35 : 1.2} />
         </mesh>
       ))}
 
-      {/* Collectibles */}
-      {collectibles.map((c) => (
-        <mesh key={c.id} position={[c.pos.x, c.r, c.pos.z]}>
-          <sphereGeometry args={[c.r, 18, 18]} />
-          <GlowMat color="#34d399" intensity={1.4} />
+      {/* Player projectiles */}
+      {projectiles.map((p) => (
+        <mesh key={p.id} position={[p.pos.x, p.r, p.pos.z]}>
+          <sphereGeometry args={[p.r, 16, 16]} />
+          <GlowMat color="#22c55e" intensity={1.8} />
+        </mesh>
+      ))}
+
+      {/* Coin drops */}
+      {coins.map((coin) => (
+        <mesh key={coin.id} position={[coin.pos.x, coin.r, coin.pos.z]}>
+          <coneGeometry args={[coin.r, coin.r * 1.35, 4]} />
+          <GlowMat color="#facc15" intensity={1.3} />
         </mesh>
       ))}
     </>

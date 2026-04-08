@@ -21,7 +21,7 @@ export function getBalance(difficulty: Difficulty): Balance {
   switch (difficulty) {
     case "Chill":
       return {
-        arenaRadius: 9.5,
+        arenaRadius: 10.5,
         playerRadius: 0.55,
         playerSpeed: 6.2,
         dashSpeed: 12.5,
@@ -38,7 +38,7 @@ export function getBalance(difficulty: Difficulty): Balance {
       };
     case "Nightmare":
       return {
-        arenaRadius: 9.5,
+        arenaRadius: 10.5,
         playerRadius: 0.55,
         playerSpeed: 6.6,
         dashSpeed: 13.5,
@@ -56,7 +56,7 @@ export function getBalance(difficulty: Difficulty): Balance {
     case "Standard":
     default:
       return {
-        arenaRadius: 9.5,
+        arenaRadius: 10.5,
         playerRadius: 0.55,
         playerSpeed: 6.4,
         dashSpeed: 13.0,

@@ -9,6 +9,11 @@ export function useKeyboard() {
   const stateRef = useRef<KeyState>({ down: {}, pressed: {} });
 
   useEffect(() => {
+    const clearAllKeys = () => {
+      stateRef.current.down = {};
+      stateRef.current.pressed = {};
+    };
+
     const onKeyDown = (e: KeyboardEvent) => {
       const k = e.key;
       if (!stateRef.current.down[k]) stateRef.current.pressed[k] = true;
@@ -17,11 +22,20 @@ export function useKeyboard() {
     const onKeyUp = (e: KeyboardEvent) => {
       stateRef.current.down[e.key] = false;
     };
+    const onVisibilityChange = () => {
+      if (document.visibilityState !== "visible") clearAllKeys();
+    };
+
     window.addEventListener("keydown", onKeyDown);
     window.addEventListener("keyup", onKeyUp);
+    window.addEventListener("blur", clearAllKeys);
+    document.addEventListener("visibilitychange", onVisibilityChange);
+
     return () => {
       window.removeEventListener("keydown", onKeyDown);
       window.removeEventListener("keyup", onKeyUp);
+      window.removeEventListener("blur", clearAllKeys);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
     };
   }, []);
 

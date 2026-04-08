@@ -1,4 +1,4 @@
-# Fight Club
+# Club Fight
 
 Starter TypeScript project for a React + Three.js 3D game.
 

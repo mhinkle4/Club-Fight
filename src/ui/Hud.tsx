@@ -1,4 +1,4 @@
-import type { Difficulty, RunStats } from "../game/types";
+import type { RunStats } from "../game/types";
 
 function fmtTime(ms: number) {
   const s = Math.max(0, Math.floor(ms / 1000));
@@ -7,11 +7,15 @@ function fmtTime(ms: number) {
   return `${m}:${r.toString().padStart(2, "0")}`;
 }
 
-export function Hud({ stats, difficulty, paused }: { stats: RunStats; difficulty: Difficulty; paused: boolean }) {
+export function Hud({ stats, paused }: { stats: RunStats; paused: boolean }) {
   const score = Math.floor(stats.score);
-  const energyPct = Math.max(0, Math.min(100, stats.energy));
+  const dashCharges = Math.max(0, Math.min(3, Math.floor(stats.energy)));
   return (
     <div className="hud" aria-live="polite">
+      <div className="timer-center">
+        {fmtTime(stats.timeAliveMs)}
+      </div>
+
       <div className="hud-top">
         <div className="hud-left">
           <div className="pill">
@@ -22,30 +26,27 @@ export function Hud({ stats, difficulty, paused }: { stats: RunStats; difficulty
             <span className="pill-label">Best</span>
             <span className="pill-value">{Math.floor(stats.bestScore).toLocaleString()}</span>
           </div>
-          <div className="pill muted">
-            <span className="pill-label">Mode</span>
-            <span className="pill-value">{difficulty}</span>
-          </div>
-        </div>
-
-        <div className="hud-right">
-          <div className="pill">
-            <span className="pill-label">Time</span>
-            <span className="pill-value">{fmtTime(stats.timeAliveMs)}</span>
-          </div>
-          <div className="hearts" aria-label={`Hearts ${stats.hearts}`}>
-            {Array.from({ length: 3 }).map((_, i) => (
-              <span key={i} className={`heart ${i < stats.hearts ? "on" : ""}`} />
-            ))}
-          </div>
         </div>
       </div>
 
       <div className="hud-bottom">
-        <div className="energy" aria-label={`Energy ${Math.round(energyPct)} percent`}>
-          <div className="energy-bar" style={{ width: `${energyPct}%` }} />
+        <div className="health-markers" aria-label={`Hearts ${stats.hearts} of ${stats.maxHearts}`}>
+          {Array.from({ length: stats.maxHearts }).map((_, i) => (
+            <span key={i} className={`heart heart-large ${i < stats.hearts ? "on" : "off"}`} />
+          ))}
         </div>
-        <div className="hint">{paused ? "Paused — press Esc to resume" : "WASD/Arrows to move • Shift to dash • Esc to pause"}</div>
+        <div className="bar-wrap">
+          <div className="bar-label">
+            <span>Dashes</span>
+            <span>{dashCharges}/3</span>
+          </div>
+          <div className="dash-charges" aria-label={`Dash charges ${dashCharges} of 3`}>
+            {Array.from({ length: 3 }).map((_, i) => (
+              <span key={i} className={`dash-dot ${i < dashCharges ? "on" : "off"}`} />
+            ))}
+          </div>
+        </div>
+        <div className="hint">{paused ? "Paused — press Esc to resume" : "WASD move • Arrows aim • Space shoot • Shift dash • Esc pause"}</div>
       </div>
     </div>
   );
