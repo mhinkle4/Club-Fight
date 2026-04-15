@@ -136,7 +136,13 @@ func _update_movement_and_dash(delta: float) -> void:
 		velocity = Vector3(move_dir.x, 0.0, move_dir.y) * move_speed
 
 	move_and_slide()
-	# Keep player constrained to arena-ish bounds for early migration testing.
-	global_position.x = clamp(global_position.x, -10.5, 10.5)
-	global_position.z = clamp(global_position.z, -10.5, 10.5)
+	# Keep player constrained to the circular arena floor.
+	var floor_radius := 10.5
+	var player_radius := 0.55
+	var max_r := floor_radius - player_radius
+	var flat := Vector2(global_position.x, global_position.z)
+	if flat.length() > max_r:
+		flat = flat.normalized() * max_r
+		global_position.x = flat.x
+		global_position.z = flat.y
 
