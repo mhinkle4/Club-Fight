@@ -15,11 +15,40 @@ var dash_iframe_left: float = 0.0
 var hit_iframe_left: float = 0.0
 var dash_regen_acc: float = 0.0
 
+@onready var body_mesh: MeshInstance3D = $BodyMesh
+var _mat_normal: Material
+var _mat_iframe: Material
+var _iframe_visual_on: bool = false
+
 func set_game_state(state: Node) -> void:
 	game_state = state
 
 func _ready() -> void:
 	add_to_group("player")
+	_init_iframe_materials()
+
+func _init_iframe_materials() -> void:
+	if not body_mesh:
+		return
+	_mat_normal = body_mesh.material_override
+	var base: Material = _mat_normal
+	if base == null and body_mesh.mesh:
+		base = body_mesh.mesh.surface_get_material(0)
+	if base and base is StandardMaterial3D:
+		_mat_iframe = (base as StandardMaterial3D).duplicate()
+		var m := _mat_iframe as StandardMaterial3D
+		m.albedo_color = Color(0.2, 0.95, 1.0, 1.0)
+		m.emission_enabled = true
+		m.emission = Color(0.2, 0.95, 1.0, 1.0)
+		m.emission_energy_multiplier = 1.35
+	else:
+		# Fallback material if the scene swaps to a non-StandardMaterial later.
+		var m := StandardMaterial3D.new()
+		m.albedo_color = Color(0.2, 0.95, 1.0, 1.0)
+		m.emission_enabled = true
+		m.emission = Color(0.2, 0.95, 1.0, 1.0)
+		m.emission_energy_multiplier = 1.35
+		_mat_iframe = m
 
 func get_aim_dir() -> Vector2:
 	return aim_dir
@@ -38,6 +67,7 @@ func hard_stop() -> void:
 	dash_time_left = 0.0
 	dash_iframe_left = 0.0
 	hit_iframe_left = 0.0
+	_set_iframe_visual(false)
 
 func process_player(delta: float) -> void:
 	if not game_state:
@@ -47,6 +77,18 @@ func process_player(delta: float) -> void:
 	hit_iframe_left = max(hit_iframe_left - delta, 0.0)
 	_update_aim_from_input()
 	_update_movement_and_dash(delta)
+	_set_iframe_visual(get_dash_iframe_time_left() > 0.0)
+
+func _set_iframe_visual(on: bool) -> void:
+	if _iframe_visual_on == on:
+		return
+	_iframe_visual_on = on
+	if not body_mesh:
+		return
+	if on:
+		body_mesh.material_override = _mat_iframe
+	else:
+		body_mesh.material_override = _mat_normal
 
 func _regen_dash(delta: float) -> void:
 	var charges: int = int(game_state.get("dash_charges"))

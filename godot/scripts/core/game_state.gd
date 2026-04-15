@@ -38,6 +38,8 @@ func reset_run() -> void:
 	set_mode(GameMode.PLAYING)
 	score = 0
 	elapsed_seconds = 0.0
+	# Reset run-specific upgrades back to baseline.
+	max_hearts = 3
 	hearts = max_hearts
 	dash_charges = 3
 	dash_regen_mul = 1.0

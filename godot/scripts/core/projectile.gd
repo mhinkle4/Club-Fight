@@ -19,6 +19,8 @@ func setup(direction_xz: Vector2, damage_amount: int, use_homing: bool) -> void:
 	look_at(global_position + velocity, Vector3.UP)
 
 func _physics_process(delta: float) -> void:
+	if not _is_playing():
+		return
 	if homing_enabled:
 		_apply_homing(delta)
 	global_position += velocity * delta
@@ -67,4 +69,13 @@ func _on_area_entered(area: Area3D) -> void:
 
 func _on_body_entered(body: Node3D) -> void:
 	_handle_hit_target(body)
+
+func _is_playing() -> bool:
+	var scene := get_tree().current_scene
+	if scene == null:
+		return false
+	var gs: Node = scene.get_node_or_null("GameState")
+	if gs == null:
+		return true
+	return int(gs.get("mode")) == 1
 

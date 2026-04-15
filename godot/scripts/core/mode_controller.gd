@@ -9,9 +9,9 @@ const COIN_SCENE: PackedScene = preload("res://scenes/Coin.tscn")
 @onready var world_root: Node3D = $WorldRoot
 @onready var enemy_container: Node3D = $WorldRoot/EnemyContainer
 @onready var coin_container: Node3D = $WorldRoot/CoinContainer
-@onready var timer_label: Label = $UIRoot/HUD/TopCenter/TimerLabel
-@onready var score_label: Label = $UIRoot/HUD/TopLeft/ScoreLabel
-@onready var best_label: Label = $UIRoot/HUD/TopLeft/BestLabel
+@onready var timer_label: Label = $UIRoot/HUD/TopCenter/TimerMargin/TimerLabel
+@onready var score_label: Label = $UIRoot/HUD/TopLeft/ScorePill/ScoreMargin/ScoreLabel
+@onready var best_label: Label = $UIRoot/HUD/TopLeft/BestPill/BestMargin/BestLabel
 @onready var hearts_label: Label = $UIRoot/HUD/BottomLeft/HeartsLabel
 @onready var dashes_label: Label = $UIRoot/HUD/BottomLeft/DashesLabel
 @onready var hint_label: Label = $UIRoot/HUD/BottomLeft/HintLabel
@@ -19,11 +19,18 @@ const COIN_SCENE: PackedScene = preload("res://scenes/Coin.tscn")
 @onready var pause_overlay: Control = $UIRoot/PauseOverlay
 @onready var levelup_overlay: Control = $UIRoot/LevelupOverlay
 @onready var gameover_overlay: Control = $UIRoot/GameOverOverlay
-@onready var levelup_title: Label = $UIRoot/LevelupOverlay/Panel/VBox/Title
-@onready var levelup_opt1: Label = $UIRoot/LevelupOverlay/Panel/VBox/Option1
-@onready var levelup_opt2: Label = $UIRoot/LevelupOverlay/Panel/VBox/Option2
-@onready var levelup_opt3: Label = $UIRoot/LevelupOverlay/Panel/VBox/Option3
-@onready var gameover_label: Label = $UIRoot/GameOverOverlay/Panel/VBox/GameOverLabel
+@onready var pause_resume: Button = $UIRoot/PauseOverlay/PauseCenter/PauseChip/VBox/PauseActions/PauseResume
+@onready var pause_menu: Button = $UIRoot/PauseOverlay/PauseCenter/PauseChip/VBox/PauseActions/PauseMenu
+@onready var levelup_title: Label = $UIRoot/LevelupOverlay/LevelupCenter/Panel/VBox/Title
+@onready var levelup_opt1: Button = $UIRoot/LevelupOverlay/LevelupCenter/Panel/VBox/ButtonRow/Option1
+@onready var levelup_opt2: Button = $UIRoot/LevelupOverlay/LevelupCenter/Panel/VBox/ButtonRow/Option2
+@onready var levelup_opt3: Button = $UIRoot/LevelupOverlay/LevelupCenter/Panel/VBox/ButtonRow/Option3
+@onready var levelup_pick_hint: Label = $UIRoot/LevelupOverlay/LevelupCenter/Panel/VBox/PickHint
+@onready var gameover_subtitle: Label = $UIRoot/GameOverOverlay/GameOverCenter/Panel/VBox/GameOverSubtitle
+@onready var menu_start: Button = $UIRoot/MenuOverlay/MenuCenter/Panel/VBox/MenuActions/MenuStart
+@onready var menu_ghost: Button = $UIRoot/MenuOverlay/MenuCenter/Panel/VBox/MenuActions/MenuGhost
+@onready var gameover_restart: Button = $UIRoot/GameOverOverlay/GameOverCenter/Panel/VBox/GameOverActions/GameOverRestart
+@onready var gameover_menu: Button = $UIRoot/GameOverOverlay/GameOverCenter/Panel/VBox/GameOverActions/GameOverMenu
 
 var shot_cooldown_left: float = 0.0
 var queued_burst: Array[Dictionary] = []
@@ -38,7 +45,71 @@ func _ready() -> void:
 	if player and player.has_method("set_game_state"):
 		player.call("set_game_state", game_state)
 	_connect_enemy_signals()
+	menu_start.pressed.connect(_start_new_run)
+	menu_ghost.pressed.connect(_on_menu_ghost_pressed)
+	gameover_restart.pressed.connect(_on_gameover_restart_pressed)
+	gameover_menu.pressed.connect(_on_gameover_menu_pressed)
+	pause_resume.pressed.connect(_on_pause_resume_pressed)
+	pause_menu.pressed.connect(_on_pause_menu_pressed)
+	levelup_opt1.pressed.connect(_on_levelup_pick.bind(0))
+	levelup_opt2.pressed.connect(_on_levelup_pick.bind(1))
+	levelup_opt3.pressed.connect(_on_levelup_pick.bind(2))
 	_refresh_debug_hud()
+
+func _on_pause_resume_pressed() -> void:
+	if not game_state:
+		return
+	if int(game_state.get("mode")) == 2:
+		game_state.call("set_mode", 1)
+
+func _on_pause_menu_pressed() -> void:
+	if not game_state:
+		return
+	if int(game_state.get("mode")) == 2:
+		game_state.call("set_mode", 0)
+		if player and player.has_method("hard_stop"):
+			player.call("hard_stop")
+		levelup_choices.clear()
+
+
+func _on_menu_ghost_pressed() -> void:
+	OS.shell_open("https://www.r3f.dev/")
+
+
+func _on_gameover_restart_pressed() -> void:
+	if not game_state:
+		return
+	if int(game_state.get("mode")) == 4:
+		_start_new_run()
+
+
+func _on_gameover_menu_pressed() -> void:
+	if not game_state:
+		return
+	if int(game_state.get("mode")) == 4:
+		game_state.call("set_mode", 0)
+		if player and player.has_method("hard_stop"):
+			player.call("hard_stop")
+		levelup_choices.clear()
+
+
+func _start_new_run() -> void:
+	if not game_state:
+		return
+	game_state.call("reset_run")
+	if player:
+		player.global_position = Vector3(0, 0.8, 0)
+		if player.has_method("hard_stop"):
+			player.call("hard_stop")
+	shot_cooldown_left = 0.0
+	queued_burst.clear()
+	spawn_acc_normal = 0.0
+	spawn_acc_chaser = 0.0
+	levelup_choices.clear()
+	for c in enemy_container.get_children():
+		c.queue_free()
+	for c in coin_container.get_children():
+		c.queue_free()
 
 func _process(delta: float) -> void:
 	if game_state and game_state.has_method("tick"):
@@ -65,7 +136,9 @@ func _process(delta: float) -> void:
 	if Input.is_action_just_pressed("ui_right"):
 		_set_levelup_cursor(2)
 	if Input.is_action_just_pressed("ui_cancel"):
-		_on_cancel_pressed()
+		# Godot binds Esc to ui_cancel by default; don't let it override our pause menu.
+		if mode == 3 or mode == 4:
+			_on_cancel_pressed()
 
 	_refresh_debug_hud()
 
@@ -87,16 +160,7 @@ func _on_shoot_pressed() -> void:
 		return
 	var mode: int = int(game_state.get("mode"))
 	if mode == 0:
-		game_state.call("reset_run")
-		shot_cooldown_left = 0.0
-		queued_burst.clear()
-		spawn_acc_normal = 0.0
-		spawn_acc_chaser = 0.0
-		levelup_choices.clear()
-		for c in enemy_container.get_children():
-			c.queue_free()
-		for c in coin_container.get_children():
-			c.queue_free()
+		_start_new_run()
 	elif mode == 3:
 		_on_levelup_pick(levelup_cursor)
 
@@ -105,7 +169,8 @@ func _on_accept_pressed() -> void:
 		return
 	var mode: int = int(game_state.get("mode"))
 	if mode == 4:
-		game_state.call("reset_run")
+		_start_new_run()
+		return
 	if mode == 0:
 		# Quick polish toggle for audio level during migration.
 		var current_db: float = float(game_state.get("master_volume_db"))
@@ -116,6 +181,7 @@ func _on_accept_pressed() -> void:
 		if AudioServer.get_bus_count() > 0:
 			AudioServer.set_bus_volume_db(0, float(game_state.get("master_volume_db")))
 		game_state.call("save_persistent_state")
+		return
 
 func _on_cancel_pressed() -> void:
 	if not game_state:
@@ -126,6 +192,8 @@ func _on_cancel_pressed() -> void:
 		if player and player.has_method("hard_stop"):
 			player.call("hard_stop")
 		levelup_choices.clear()
+	elif mode == 4:
+		_on_gameover_menu_pressed()
 
 func _eval_milestones() -> void:
 	if not game_state:
@@ -157,13 +225,17 @@ func _refresh_debug_hud() -> void:
 	var secs: int = int(total_seconds % 60)
 
 	timer_label.text = "%02d:%02d" % [mins, secs]
-	score_label.text = "Score: %d" % score
-	best_label.text = "Best: %d" % best
+	score_label.text = "Score  %s" % _fmt_int(score)
+	best_label.text = "Best  %s" % _fmt_int(best)
 	hearts_label.text = "HP: %d/%d" % [hearts, max_hearts]
 	dashes_label.text = "Dashes: %d/3" % dashes
-	hint_label.text = "WASD move | Arrows aim | Shift dash | Space shoot | Esc pause"
-	if mode == 0:
-		hint_label.text = "WASD move | Arrows aim | Shift dash | Space start | Hold <-/-> + Enter volume"
+	hint_label.text = "WASD move • Arrows aim • Space shoot • Shift dash • Esc pause"
+	if mode == 2:
+		hint_label.text = "Paused — press Esc to resume"
+	elif mode == 0:
+		hint_label.text = "WASD move • Arrows aim • Shift dash • Space start | Hold ←/→ + Enter volume"
+	elif mode == 3:
+		hint_label.text = "Click a buff • or Arrows + Space • Esc: menu"
 
 	menu_overlay.visible = mode == 0
 	pause_overlay.visible = mode == 2
@@ -171,14 +243,15 @@ func _refresh_debug_hud() -> void:
 	gameover_overlay.visible = mode == 4
 
 	if mode == 4:
-		gameover_label.text = "Game Over - Score %d\nPress Enter to restart" % score
+		gameover_subtitle.text = "You lasted %ds and scored %s." % [total_seconds, _fmt_int(score)]
 		game_state.call("save_persistent_state")
 
 	if mode == 3:
-		levelup_title.text = "Choose a Buff (1/2/3 or Arrow+Space)"
-		levelup_opt1.text = _choice_text(0, levelup_cursor == 0)
-		levelup_opt2.text = _choice_text(1, levelup_cursor == 1)
-		levelup_opt3.text = _choice_text(2, levelup_cursor == 2)
+		levelup_title.text = "Choose a Buff"
+		levelup_opt1.text = _buff_button_text(0)
+		levelup_opt2.text = _buff_button_text(1)
+		levelup_opt3.text = _buff_button_text(2)
+		levelup_pick_hint.text = "Click a buff to apply it. • Arrows + Space still works."
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_WINDOW_FOCUS_OUT:
@@ -351,11 +424,10 @@ func roll_levelup_choices() -> void:
 		levelup_choices.append(pool[idx])
 		pool.remove_at(idx)
 
-func _choice_text(index: int, selected: bool) -> String:
+func _buff_button_text(index: int) -> String:
 	if index < 0 or index >= levelup_choices.size():
-		return "-"
-	var marker := ">" if selected else " "
-	return "%s %d) %s" % [marker, index + 1, String(levelup_choices[index]["label"])]
+		return "—"
+	return String(levelup_choices[index]["label"])
 
 func _on_levelup_pick(index: int) -> void:
 	var mode: int = int(game_state.get("mode"))
@@ -396,4 +468,8 @@ func _set_levelup_cursor(index: int) -> void:
 	if mode != 3:
 		return
 	levelup_cursor = int(clamp(index, 0, max(levelup_choices.size() - 1, 0)))
+
+
+func _fmt_int(v: int) -> String:
+	return str(v)
 
